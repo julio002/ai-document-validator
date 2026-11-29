@@ -28,7 +28,13 @@ The LLM only fills the fields. Every value is then checked by plain code (for ex
 check digits of a Brazilian CPF), because a model can return a well-formatted value that is
 still wrong.
 
-Done so far: **intake**. The other steps are on the roadmap.
+Done so far: **intake** and **text extraction**. The other steps are on the roadmap.
+
+Text extraction runs locally, with no external service or API key:
+
+- PDF made by software: its text layer is read directly (exact and fast).
+- Scanned PDF (no text layer): each page is rendered as an image and read with OCR.
+- PNG or JPEG: read with OCR (Tesseract, Portuguese model, offline).
 
 ## API
 
@@ -38,26 +44,38 @@ Send the document as `multipart/form-data` in the `file` field. Accepted: PDF, P
 up to 10 MB. The type is detected from the file content, not from its name.
 
 ```bash
-curl -F "file=@invoice.pdf" http://localhost:3000/documents/validate
+curl -F "file=@test/fixtures/synthetic-invoice.pdf" http://localhost:3000/documents/validate
 ```
 
 ```json
 {
-  "documentId": "af842aeb-d6c4-4b20-a0eb-fbbdeb4c754c",
-  "fileName": "invoice.pdf",
+  "documentId": "0bf52598-8456-4ed2-8d1f-14b09a21f101",
+  "fileName": "synthetic-invoice.pdf",
   "fileType": "pdf",
-  "sizeBytes": 48213,
-  "sha256": "79d6a59e1f914ed60b8216fcec3f3732c959e1636527e68c415bb52c1ef4ee79",
-  "status": "received"
+  "sizeBytes": 22951,
+  "sha256": "a90fd9e6ea040cc15d45da95a28231b8830d97968b18bdc2f8b887731380bf2e",
+  "status": "text_extracted",
+  "extraction": {
+    "text": "NOTA FISCAL DE SERVIÇO\nDocumento sintético de exemplo. Dados fictícios.\n...\nTotal: R$ 70,00",
+    "method": "pdf-text-layer",
+    "pageCount": 1
+  }
 }
 ```
 
+- `extraction.method`: `pdf-text-layer` (text read from the PDF) or `ocr` (text read from images).
+- `extraction.text`: plain text of the document. Pages are separated by a blank line.
+
 | Status | When |
 | --- | --- |
-| `202` | File received and accepted |
+| `202` | Document accepted and its text extracted |
 | `400` | No file in the `file` field, or empty file |
 | `413` | File larger than 10 MB |
 | `415` | Not a PDF, PNG or JPEG (even if the name ends in `.pdf`) |
+| `422` | The file cannot be read (corrupted or password-protected PDF, broken image), no text was found, or it is a scanned PDF with more than 5 pages |
+
+Try it with the synthetic samples in [test/fixtures](test/fixtures): `synthetic-invoice.png` and
+`synthetic-scanned-invoice.pdf` go through OCR.
 
 ### `GET /health`
 
@@ -65,13 +83,13 @@ Returns `{ "status": "ok", "uptimeSeconds": 42 }`.
 
 ## Running locally
 
-Requires Node.js 20 or newer.
+Requires Node.js 22.3 or newer.
 
 ```bash
 npm install
 npm run start:dev      # http://localhost:3000
 npm test               # unit tests
-npm run test:e2e       # API tests
+npm run test:e2e       # API tests (real PDF reader and OCR, offline)
 ```
 
 With Docker:
@@ -86,6 +104,7 @@ docker run -p 3000:3000 ai-document-validator
 Each important decision is written down in [docs/decisions](docs/decisions):
 
 - [0001 — File intake: check the file signature, not the extension](docs/decisions/0001-file-intake.md)
+- [0002 — Text extraction: text layer first, local OCR as fallback](docs/decisions/0002-text-extraction.md)
 
 ## Data
 
