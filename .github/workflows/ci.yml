@@ -26,3 +26,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t ai-document-validator .
+      # The image has native and WebAssembly parts (PDF rendering, OCR), so check that a
+      # scanned PDF really goes through OCR inside the container, not only that it builds.
+      - name: Smoke test the image
+        run: |
+          docker run -d --name api -p 3000:3000 ai-document-validator
+          for attempt in $(seq 1 30); do curl -sf http://localhost:3000/health && break; sleep 1; done
+          curl -sf -F "file=@test/fixtures/synthetic-scanned-invoice.pdf" \
+            http://localhost:3000/documents/validate | tee response.json
+          grep -q '"method":"ocr"' response.json
+      - name: Container logs
+        if: failure()
+        run: docker logs api

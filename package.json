@@ -6,7 +6,7 @@
   "license": "MIT",
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": ">=22.3"
   },
   "scripts": {
     "build": "nest build",
@@ -16,16 +16,19 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
-    "test": "jest",
-    "test:e2e": "jest --config ./test/jest-e2e.json",
-    "test:cov": "jest --coverage"
+    "test": "node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js",
+    "test:e2e": "npm test -- --config ./test/jest-e2e.json",
+    "test:cov": "npm test -- --coverage"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.11",
     "@nestjs/core": "^11.2.11",
     "@nestjs/platform-express": "^11.2.11",
+    "@tesseract.js-data/por": "^1.0.0",
+    "pdf-parse": "^2.4.5",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.24",
